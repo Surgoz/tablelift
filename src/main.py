@@ -17,13 +17,17 @@ from __future__ import annotations
 
 import io
 import os
+import re
+import time
+import uuid
+from collections import defaultdict, deque
 
 import pdfplumber
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from . import accounts, ai_extractor, stripe_billing
+from . import accounts, ai_extractor, analytics, auth, stripe_billing
 from .accounts import AIQuotaError, QuotaExceededError
 from .ai_extractor import AIDisabledError, AIExtractionError, convert_pdf_ai
 from .converter import (
@@ -43,10 +47,107 @@ templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "t
 # The ChatGPT plugin talks to the MCP tool over HTTPS here.
 app.mount("/mcp", mcp.streamable_http_app())
 
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "25")) * 1024 * 1024
+_RATE_LIMITS = {"/convert": int(os.environ.get("RATE_LIMIT_CONVERT_PER_MINUTE", "30"))}
+_RATE_DEFAULT = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "120"))
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def guardrails(request: Request, call_next):
+    """Security headers, request IDs, and per-IP rate limiting.
+
+    In-memory limiter: correct for the single-instance deployment this
+    product ships as; move to a shared store before scaling out.
+    """
+    path = request.url.path
+    if path not in ("/health", "/healthz", "/readyz"):
+        limit = _RATE_LIMITS.get(path, _RATE_DEFAULT)
+        key = f"{request.client.host if request.client else 'unknown'}:{path}"
+        now = time.time()
+        window = _hits[key]
+        while window and window[0] < now - 60:
+            window.popleft()
+        if len(window) >= limit:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many requests. Please wait a minute and try again."},
+                headers={"Retry-After": "60"},
+            )
+        window.append(now)
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = uuid.uuid4().hex[:16]
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+def _require_auth(request: Request, email: str) -> None:
+    """In AUTH_MODE=token, the caller must hold a token minted for this email."""
+    if auth.auth_mode() != "token":
+        return
+    header = request.headers.get("authorization", "")
+    token = header[7:] if header.lower().startswith("bearer ") else ""
+    if not token or not auth.verify_token(token, email):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid account token is required. Sign in and try again.",
+        )
+
 
 @app.get("/health")
 def health():
     return {"ok": True, "service": "tablelift", "version": APP_VERSION}
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
+
+
+@app.get("/readyz")
+def readyz():
+    """Readiness: data dir writable + config summary (no secret values)."""
+    try:
+        os.makedirs(accounts.DATA_DIR, exist_ok=True)
+        probe = os.path.join(accounts.DATA_DIR, ".readyz")
+        with open(probe, "w", encoding="utf-8") as fh:
+            fh.write("ok")
+        os.remove(probe)
+        storage_ok = True
+    except OSError:
+        storage_ok = False
+    body = {
+        "ok": storage_ok,
+        "storage_writable": storage_ok,
+        "billing_configured": stripe_billing.is_configured(),
+        "ai_configured": ai_extractor.ai_enabled(),
+        "auth_mode": auth.auth_mode(),
+    }
+    return JSONResponse(status_code=200 if storage_ok else 503, content=body)
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy(request: Request):
+    return templates.TemplateResponse(request, "privacy.html", {})
+
+
+@app.get("/terms", response_class=HTMLResponse)
+def terms(request: Request):
+    return templates.TemplateResponse(request, "terms.html", {})
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    base = os.environ.get("BASE_URL", "http://localhost:8000").rstrip("/")
+    urls = "".join(f"<url><loc>{base}{path}</loc></url>"
+                   for path in ("/", "/privacy", "/terms"))
+    return Response(
+        content=f'<?xml version="1.0" encoding="UTF-8"?>'
+                f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
+        media_type="application/xml",
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -89,6 +190,7 @@ def _resolve_email(header_email: str | None, form_email: str | None) -> str:
 
 @app.post("/convert")
 async def convert(
+    request: Request,
     file: UploadFile = File(...),
     email: str | None = Form(None),
     x_account_email: str | None = Header(None, alias="X-Account-Email"),
@@ -96,10 +198,16 @@ async def convert(
 ):
     """Upload a PDF, get back a spreadsheet. Free tier: 5/day, 10 pages/file."""
     user_email = _resolve_email(x_account_email, email)
+    _require_auth(request, user_email)
 
     pdf_bytes = await file.read()
     if not pdf_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(pdf_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File is larger than {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+        )
 
     # Page count first, so quota + page-limit checks run before extraction.
     try:
@@ -109,7 +217,7 @@ async def convert(
         raise HTTPException(status_code=400, detail="Could not read this file as a PDF.")
 
     try:
-        acct = accounts.check_and_record(user_email, n_pages)
+        acct = accounts.check_quota(user_email, n_pages)
     except QuotaExceededError as exc:
         raise HTTPException(status_code=429, detail=str(exc))
     except ValueError as exc:
@@ -145,7 +253,13 @@ async def convert(
     except Exception:
         raise HTTPException(status_code=500, detail="Conversion failed. Please try a different file.")
 
+    # Success only past this point: now record quota + analytics.
+    accounts.record_conversion(user_email)
+    analytics.track("conversion_completed", user_email, pages=pages,
+                    tables=tables, format=ext, ai=ai_used,
+                    plan="pro" if acct.is_pro else "free")
     stem = os.path.splitext(file.filename or "document")[0] or "document"
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem)[:80] or "document"
     filename = f"{stem}.{ext}"
     media = {
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -189,6 +303,7 @@ async def billing_checkout(request: Request):
         url = stripe_billing.create_checkout_session(email)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Could not start checkout: {exc}")
+    analytics.track("checkout_started", email)
     return {"url": url}
 
 
@@ -210,6 +325,7 @@ async def billing_webhook(request: Request):
         customer = data.get("customer")
         if email:
             accounts.set_pro(email, stripe_customer_id=customer)
+            analytics.track("subscription_activated", email)
     elif etype == "customer.subscription.deleted":
         customer = data.get("customer")
         if customer:
@@ -225,7 +341,8 @@ async def billing_webhook(request: Request):
 
 
 @app.get("/billing/status")
-def billing_status(email: str = Query(...)):
+def billing_status(request: Request, email: str = Query(...)):
+    _require_auth(request, email)
     try:
         acct = accounts.get_account(email)
     except ValueError as exc:

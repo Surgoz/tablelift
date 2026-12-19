@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: tablelift
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: BASE_URL
+        sync: false
+      - key: AUTH_MODE
+        value: token
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PRICE_ID
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: OPENAI_APPS_CHALLENGE_TOKEN
+        sync: false

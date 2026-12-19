@@ -217,4 +217,36 @@ finally:
         else:
             os.environ[k] = v
 
+print("== production surface ==")
+check("healthz", client.get("/healthz").json().get("ok") is True)
+ready = client.get("/readyz")
+check("readyz 200", ready.status_code == 200 and ready.json()["storage_writable"] is True)
+check("privacy page", "Uploaded files" in client.get("/privacy").text)
+check("terms page", "500 conversions/day" in client.get("/terms").text)
+check("sitemap", "/privacy" in client.get("/sitemap.xml").text)
+check("security headers", client.get("/healthz").headers.get("X-Content-Type-Options") == "nosniff")
+
+print("== failed conversions do not burn quota ==")
+before = client.get("/billing/status", params={"email": "scan@example.com"}).json()
+check("scanned attempt left quota intact", before["conversions_remaining_today"] == 5,
+      str(before["conversions_remaining_today"]))
+
+print("== signed account tokens ==")
+os.environ["AUTH_SECRET"] = "test-secret-for-unit-checks"
+from src import auth as auth_mod  # noqa: E402
+tok = auth_mod.mint_token("auth@example.com")
+check("token verifies for owner", auth_mod.verify_token(tok, "auth@example.com"))
+check("token rejected for other email", not auth_mod.verify_token(tok, "other@example.com"))
+check("tampered token rejected", not auth_mod.verify_token(tok + "x", "auth@example.com"))
+os.environ["AUTH_MODE"] = "token"
+try:
+    r = post_convert(f"{FIX}/invoice.pdf", email="auth@example.com")
+    check("token mode: no token -> 401", r.status_code == 401, f"status={r.status_code}")
+    r = post_convert(f"{FIX}/invoice.pdf", email="auth@example.com",
+                     headers={"Authorization": f"Bearer {tok}"})
+    check("token mode: valid token -> 200", r.status_code == 200, f"status={r.status_code}")
+finally:
+    os.environ.pop("AUTH_MODE", None)
+    os.environ.pop("AUTH_SECRET", None)
+
 print(f"\nALL {len(passed)} CHECKS PASSED")

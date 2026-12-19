@@ -109,8 +109,12 @@ def tier_limits(acct: Account) -> tuple[int, int]:
     return FREE_CONVERSIONS_PER_DAY, FREE_MAX_PAGES_PER_FILE
 
 
-def check_and_record(email: str, n_pages: int) -> Account:
-    """Enforce quota + page limit, then record one conversion. Raises on violation."""
+def check_quota(email: str, n_pages: int) -> Account:
+    """Enforce quota + page limit WITHOUT recording. Raises on violation.
+
+    Callers record with record_conversion() only after a successful
+    conversion, so failed/scanned/invalid uploads never burn quota.
+    """
     acct = get_account(email)
     daily_cap, page_cap = tier_limits(acct)
 
@@ -130,9 +134,21 @@ def check_and_record(email: str, n_pages: int) -> Account:
             f"Try again tomorrow."
         )
 
-    acct.usage[today] = used + 1
+    return acct
+
+
+def record_conversion(email: str) -> Account:
+    acct = get_account(email)
+    today = date.today().isoformat()
+    acct.usage[today] = int(acct.usage.get(today, 0)) + 1
     _persist(acct)
     return acct
+
+
+def check_and_record(email: str, n_pages: int) -> Account:
+    """Legacy combined check+record (kept for compatibility)."""
+    check_quota(email, n_pages)
+    return record_conversion(email)
 
 
 def remaining_today(email: str) -> tuple[int, int]:

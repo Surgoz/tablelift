@@ -11,7 +11,7 @@ Scanned / image-only PDFs can be handled by an optional AI extraction path
 when a vision model is configured; otherwise they are rejected with a clear
 message instead of a silent bad result.
 
-**Status:** v0.2.0, working locally, 49/49 end-to-end checks passing
+**Status:** v0.2.0, working locally, 61/61 end-to-end checks passing
 (see [Test](#test) below). Not yet deployed — there is no hosted demo yet,
 and `plugin/mcp.json` still points at a placeholder domain until the backend
 has a public HTTPS URL.
@@ -98,7 +98,7 @@ header), `?output_format=xlsx|csv|json`.
 
 ```bash
 .venv/bin/python tests/make_test_pdf.py   # (re)generate fixtures
-.venv/bin/python tests/test_e2e.py        # 49 checks: health, convert xlsx/csv/json,
+.venv/bin/python tests/test_e2e.py        # 61 checks: health, convert xlsx/csv/json,
                                           # scanned-PDF 422, 5/day quota -> 429 on 6th,
                                           # landing page, billing 503 without keys, MCP tool,
                                           # AI extraction path (mocked vision model)
@@ -189,6 +189,12 @@ backend serves it at `/.well-known/openai-apps-challenge`.
 - [ ] Stripe webhook endpoint created in the Stripe dashboard pointing at
       `https://your-domain/billing/webhook`; `STRIPE_WEBHOOK_SECRET` set
 
+## Deployment
+
+Docker, Render (`render.yaml`), Fly.io (`fly.toml`), and Procfile configs are
+included; see [DEPLOYMENT.md](DEPLOYMENT.md) for the env checklist, smoke
+test, and single-instance/persistent-disk constraint.
+
 ## Deployment requirements
 
 1. **OpenAI developer account** with **Apps Management: Write** permission
@@ -205,8 +211,9 @@ backend serves it at `/.well-known/openai-apps-challenge`.
 - Scanned/image-only PDFs need the AI path: it works when `AI_API_KEY` +
   `AI_MODEL` are configured (Pro accounts, 200 pages/month included by
   default); otherwise they get the clear rejection message.
-- Account identity is email-claim based (stub auth). Fine for testing; put real
-  auth (Clerk/Auth0/signed sessions) in front before real launch, or anyone can
-  type someone else's email.
+- Auth: `AUTH_MODE=token` requires an HMAC-signed, email-bound account token
+  (`src/auth.py`) for `/convert` and `/billing/status`; the default `off` mode
+  is email-claim and for local development only. Operator-issued tokens until
+  magic-link email delivery is wired up — see DEPLOYMENT.md.
 - Usage records live in `data/accounts.json` (single-file JSON). Fine for v1
   volume; move to Postgres when it matters.

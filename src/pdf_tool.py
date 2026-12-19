@@ -60,7 +60,7 @@ def pdf_to_excel(pdf_base64: str, email: str, output_format: str = "xlsx") -> di
         return {"error": "I couldn't read that file as a PDF. Please upload a valid PDF."}
 
     try:
-        acct = accounts.check_and_record(email, n_pages)
+        acct = accounts.check_quota(email, n_pages)
     except QuotaExceededError as exc:
         return {"error": str(exc)}
     except ValueError as exc:
@@ -93,6 +93,7 @@ def pdf_to_excel(pdf_base64: str, email: str, output_format: str = "xlsx") -> di
     except Exception:  # never leak a traceback into the chat
         return {"error": "Something went wrong converting that PDF. Please try a different file."}
 
+    accounts.record_conversion(email)
     result = {
         "filename": f"tablelift.{ext}",
         "content_base64": base64.b64encode(file_bytes).decode("ascii"),

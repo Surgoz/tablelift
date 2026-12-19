@@ -47,8 +47,8 @@ See [Tiers](#tiers-enforced-identically-by-the-api-and-the-mcp-tool) below.
 See [CONTRIBUTING.md](CONTRIBUTING.md). License: MIT — see
 [LICENSE](LICENSE). Please never commit secrets; keys live in `.env` only.
 
-**The business model (Greg Isenberg playbook):** the ChatGPT plugin is free
-distribution; recurring revenue comes from the **Pro subscription ($9/mo)**
+The ChatGPT plugin is free to use within the free tier; recurring
+revenue comes from the **Pro subscription ($9/mo)**
 billed on this site via Stripe. OpenAI's rules prohibit showing plans, upsells,
 or checkout links *inside* ChatGPT — the plugin only ever delivers the free
 conversion. Users subscribe on the website, then sign in inside ChatGPT.
@@ -189,7 +189,7 @@ backend serves it at `/.well-known/openai-apps-challenge`.
 - [ ] Stripe webhook endpoint created in the Stripe dashboard pointing at
       `https://your-domain/billing/webhook`; `STRIPE_WEBHOOK_SECRET` set
 
-## What Pat must provide to ship (3 things)
+## Deployment requirements
 
 1. **OpenAI developer account** with **Apps Management: Write** permission
    (for submitting the plugin at platform.openai.com/apps-manage).

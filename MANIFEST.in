@@ -1,0 +1,7 @@
+include README.md LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md DEPLOYMENT.md
+include requirements.txt
+recursive-include src/templates *.html
+recursive-include examples *.py *.md *.pdf
+global-exclude *.pyc
+global-exclude __pycache__
+prune examples/output

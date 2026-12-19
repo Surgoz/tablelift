@@ -6,3 +6,8 @@ __pycache__/
 tests/test_data/
 # tests/fixtures/ is intentionally NOT ignored: the sample PDFs are needed
 # to run the test suite from a fresh clone.
+
+examples/output/
+dist/
+build/
+*.egg-info/

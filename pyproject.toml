@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tablelift"
+version = "0.1.0"
+description = "Convert PDF tables to clean Excel, CSV, or JSON — CLI, FastAPI service, and MCP tool."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["pdf", "excel", "xlsx", "csv", "table-extraction", "fastapi", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Spreadsheet",
+    "Topic :: Text Processing :: Markup",
+]
+# Mirrors requirements.txt (reportlab is only needed for examples/tests,
+# so it lives in the `examples` extra instead of the runtime deps).
+# NOTE: pymupdf is AGPL-licensed; it renders scanned pages for the optional
+# vision-extraction path. See "Limitations" in README.md.
+dependencies = [
+    "fastapi==0.142.2",
+    "uvicorn==0.54.0",
+    "pdfplumber==0.11.10",
+    "openpyxl==3.1.5",
+    "stripe==16.0.0",
+    "mcp>=1.0,<2",
+    "python-multipart==0.0.32",
+    "jinja2==3.1.6",
+    "pymupdf==1.28.2",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+examples = ["reportlab==5.0.1"]
+
+[project.scripts]
+tablelift = "tablelift.cli:main"
+
+# The importable package is `tablelift`; its sources live in src/ so the
+# existing `uvicorn src.main:app` deployment commands keep working.
+[tool.setuptools]
+package-dir = { tablelift = "src" }
+packages = ["tablelift"]
+
+[tool.setuptools.package-data]
+tablelift = ["templates/*.html"]

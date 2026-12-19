@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TableLift — Convert PDF tables to Excel in seconds</title>
+<meta name="description" content="Upload a PDF, get back a clean Excel workbook. One sheet per page, tables extracted automatically. Free to try.">
+<style>
+  :root { --blue:#2563eb; --ink:#0f172a; --muted:#64748b; --bg:#f8fafc; --card:#ffffff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  header { background:var(--card); border-bottom:1px solid #e2e8f0; position:sticky; top:0; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  .logo { font-weight:800; font-size:20px; color:var(--blue); text-decoration:none; }
+  nav a { margin-left:20px; color:var(--muted); text-decoration:none; font-size:14px; }
+  .hero { text-align:center; padding:72px 20px 48px; }
+  .hero h1 { font-size:44px; margin:0 0 16px; letter-spacing:-1px; }
+  .hero p { font-size:18px; color:var(--muted); max-width:620px; margin:0 auto 28px; }
+  .btn { display:inline-block; background:var(--blue); color:#fff; border:0; border-radius:10px; padding:14px 28px; font-size:16px; font-weight:600; cursor:pointer; text-decoration:none; }
+  .btn:hover { background:#1d4ed8; }
+  .btn.ghost { background:#fff; color:var(--blue); border:2px solid var(--blue); }
+  .card { background:var(--card); border:1px solid #e2e8f0; border-radius:14px; padding:28px; margin:24px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; }
+  .step { text-align:center; }
+  .step .n { display:inline-flex; width:40px; height:40px; border-radius:50%; background:#dbeafe; color:var(--blue); font-weight:800; align-items:center; justify-content:center; margin-bottom:10px; }
+  .pricing { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; margin-top:16px; }
+  .plan { background:var(--card); border:1px solid #e2e8f0; border-radius:14px; padding:28px; }
+  .plan.pro { border:2px solid var(--blue); position:relative; }
+  .plan h3 { margin:0 0 8px; }
+  .price { font-size:32px; font-weight:800; margin:8px 0; }
+  .price span { font-size:14px; color:var(--muted); font-weight:400; }
+  .plan ul { list-style:none; padding:0; margin:16px 0; }
+  .plan li { padding:6px 0; color:var(--muted); font-size:14px; }
+  .plan li::before { content:"✓ "; color:var(--blue); font-weight:700; }
+  .badge { position:absolute; top:-12px; right:20px; background:var(--blue); color:#fff; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; }
+  form.convert label { display:block; font-size:14px; font-weight:600; margin:12px 0 6px; }
+  form.convert input[type=email], form.convert input[type=file], form.convert select { width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:15px; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:40px 20px; }
+  .note { font-size:13px; color:var(--muted); }
+  #result { margin-top:16px; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="/">TableLift</a>
+    <nav><a href="#about">What it is</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <p class="note">Published October 2026 · Updated October 2026</p>
+    <h1>Turn PDF tables into Excel in seconds</h1>
+    <p>Upload any text-based PDF — invoices, reports, bank statements — and get back a clean <strong>.xlsx</strong> workbook with one sheet per page and every table extracted automatically. Also available as a ChatGPT plugin.<br><br><span class="note">Built for freelancers and small firms drowning in manual data entry.</span></p>
+    <a class="btn" href="#try">Convert a PDF free</a>
+    <a class="btn ghost" href="#pricing" style="margin-left:12px">See Pro</a>
+  </section>
+
+  <section id="about" class="card">
+    <h2>What's the fastest way to convert PDF tables to Excel?</h2>
+    <p>TableLift is a PDF-to-Excel conversion micro-SaaS for freelancers and small firms drowning in manual data entry. Upload a PDF with tables, get a clean structured Excel workbook back in seconds. Built with Claude Code; freemium model ($9/mo Pro).</p>
+    <p class="note">Next on the roadmap: Claude-powered OCR for scanned PDFs and validation agents that flag inconsistencies in extracted data — Claude is central to the product, not a side feature.</p>
+  </section>
+
+  <section id="how" class="card">
+    <h2>How it works</h2>
+    <div class="grid">
+      <div class="step"><div class="n">1</div><h3>Upload</h3><p class="note">Drop in your PDF. Nothing to install.</p></div>
+      <div class="step"><div class="n">2</div><h3>Extract</h3><p class="note">Every table is detected on every page.</p></div>
+      <div class="step"><div class="n">3</div><h3>Download</h3><p class="note">Get a formatted .xlsx — headers highlighted, columns auto-sized.</p></div>
+    </div>
+  </section>
+
+  <section id="try" class="card">
+    <h2>Try it now — free</h2>
+    <form class="convert" id="convertForm">
+      <label for="email">Email (for your free quota: 5 conversions/day)</label>
+      <input type="email" id="email" name="email" required placeholder="you@example.com">
+      <label for="file">PDF file (text-based, up to 10 pages on Free)</label>
+      <input type="file" id="file" name="file" accept="application/pdf" required>
+      <label for="fmt">Output format</label>
+      <select id="fmt" name="fmt">
+        <option value="xlsx">Excel (.xlsx)</option>
+        <option value="csv">CSV</option>
+        <option value="json">JSON</option>
+      </select>
+      <p><button class="btn" type="submit">Convert to Excel</button></p>
+    </form>
+    <div id="result"></div>
+  </section>
+
+  <section id="pricing">
+    <h2>Pricing</h2>
+    <p class="note">Prices and limits as of October 2026.</p>
+    <div class="pricing">
+      <div class="plan">
+        <h3>Free</h3>
+        <div class="price">$0 <span>/ forever</span></div>
+        <ul>
+          <li>5 conversions per day</li>
+          <li>Up to 10 pages per file</li>
+          <li>XLSX, CSV &amp; JSON output</li>
+          <li>ChatGPT plugin access</li>
+        </ul>
+        <a class="btn ghost" href="#try">Start free</a>
+      </div>
+      <div class="plan pro">
+        <div class="badge">MOST POPULAR</div>
+        <h3>Pro</h3>
+        <div class="price">$9 <span>/ month</span></div>
+        <ul>
+          <li>500 conversions per day</li>
+          <li>Up to 200 pages per file</li>
+          <li>Priority processing</li>
+          <li>Email support</li>
+        </ul>
+        <button class="btn" id="upgradeBtn">Upgrade to Pro</button>
+        <p class="note">Secure checkout via Stripe. Cancel anytime.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="card">
+    <h2>FAQ</h2>
+    <p><strong>Do you support scanned PDFs?</strong><br><span class="note">Not yet — scanned/image-only PDFs are detected and rejected with a clear message. On the roadmap: Claude-powered OCR for scanned PDFs, plus validation agents that flag inconsistencies in extracted data.</span></p>
+    <p><strong>Is my data stored?</strong><br><span class="note">Files are processed in memory and never kept after your download. We store only your email and usage counts for quota enforcement.</span></p>
+    <p><strong>How does the ChatGPT plugin work?</strong><br><span class="note">Install TableLift from the ChatGPT plugin directory, upload a PDF in chat, and ask to convert it to Excel. The plugin uses the same free quota tied to your email.</span></p>
+  </section>
+</div>
+
+<footer>© 2026 TableLift · Built with Claude Code · <span class="note">Made for people who live in spreadsheets.</span></footer>
+
+<script>
+document.getElementById('convertForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = document.getElementById('result');
+  out.textContent = 'Converting…';
+  const fd = new FormData();
+  fd.append('email', document.getElementById('email').value);
+  fd.append('file', document.getElementById('file').files[0]);
+  const fmt = document.getElementById('fmt').value;
+  try {
+    const res = await fetch('/convert?output_format=' + fmt, { method:'POST', body: fd });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      out.textContent = 'Error: ' + (err.detail || res.statusText);
+      return;
+    }
+    if (fmt === 'json') {
+      const data = await res.json();
+      out.innerHTML = '<pre>' + JSON.stringify(data.data ? JSON.parse(data.data) : data, null, 2).slice(0, 2000) + '</pre>';
+      return;
+    }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename="([^"]+)"/);
+    a.download = m ? m[1] : ('tablelift.' + fmt);
+    a.click();
+    out.textContent = 'Done! Your download should have started (' +
+      (res.headers.get('X-Tables') || '?') + ' tables from ' +
+      (res.headers.get('X-Pages') || '?') + ' pages).';
+  } catch (err) {
+    out.textContent = 'Error: ' + err.message;
+  }
+});
+document.getElementById('upgradeBtn').addEventListener('click', async () => {
+  const email = document.getElementById('email').value;
+  if (!email || !email.includes('@')) { alert('Enter your email in the form above first.'); return; }
+  const res = await fetch('/billing/checkout', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ email })
+  });
+  const data = await res.json();
+  if (data.url) { window.location = data.url; }
+  else { alert('Checkout unavailable: ' + (data.detail || 'billing not configured yet')); }
+});
+</script>
+</body>
+</html>

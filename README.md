@@ -23,7 +23,7 @@ has a public HTTPS URL.
 ## Quick start
 
 ```bash
-git clone https://github.com/prateekkumbar4546/tablelift.git
+git clone https://github.com/<owner>/tablelift.git
 cd tablelift
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt

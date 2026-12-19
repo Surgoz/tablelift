@@ -10,15 +10,12 @@ The feature is DISABLED unless both ``AI_API_KEY`` and ``AI_MODEL`` are set.
 No network call is ever made without a key. The HTTP layer is isolated in
 ``_chat_complete()`` so tests can mock it.
 
-Cost note: roughly $0.01 per page at current hosted vision-model pricing
-(~3k tokens in, ~1.5k out). On Muse Ember (Meta Model API,
-muse-ember-1.0, $0.10/$0.50 per 1M in/out under 200K input tokens per
-request) a page is ~1,500 in / ~800 out, about $0.00055/page — but only
-if reasoning effort is pinned low (Ember defaults to max and reasoning
-tokens bill as output) and each request stays one page per call (above
-200K input tokens the whole request reprices 3x). Set AI_TRACE_FILE to
-append a JSONL prompt/token/cost record per page (the hackathon
-submission trace), AI_RESPONSE_FORMAT=json_schema for constrained JSON
+Cost note: roughly $0.01 per page at typical hosted vision-model pricing
+(~3k tokens in, ~1.5k out); cheaper endpoints can be well under that.
+Pin reasoning effort low where the endpoint supports it (reasoning
+tokens bill as output) and keep each request to one page. Set
+AI_TRACE_FILE to append a JSONL prompt/token/cost record per page,
+AI_RESPONSE_FORMAT=json_schema for constrained JSON
 output, and AI_REASONING_EFFORT=low. Usage is metered per account in
 accounts.py; see AI_PRO_MONTHLY_PAGES / AI_OVERAGE_MODE.
 
@@ -48,8 +45,8 @@ def _cfg(key: str, default: str = "") -> str:
     return os.environ.get(key, default)
 
 
-# Last backend call, for the prompt/token trace (hackathon submission
-# artifact). _chat_complete fills this in; extract_ai_pages writes it to
+# Last backend call, for the optional prompt/token trace.
+# _chat_complete fills this in; extract_ai_pages writes it to
 # AI_TRACE_FILE when set. Tests replace _chat_complete entirely, so this
 # stays empty there and no trace is ever written by tests.
 _LAST_CALL: dict = {}
@@ -207,15 +204,16 @@ def _chat_complete(image_png: bytes) -> str:
     }
     # Optional structured output: AI_RESPONSE_FORMAT=json_schema sends the
     # table schema so decoding itself is constrained to valid JSON
-    # (supported on Muse Ember via Meta Model API). Default is unset,
+    # (supported by some OpenAI-compatible endpoints). Default is unset,
     # keeping the plain-prompt + fence-strip path.
     _rf = _cfg("AI_RESPONSE_FORMAT").strip().lower()
     if _rf == "json_schema":
         payload["response_format"] = TABLE_SCHEMA
     elif _rf == "json_object":
         payload["response_format"] = {"type": "json_object"}
-    # Reasoning effort: Ember defaults to max and reasoning tokens bill as
-    # output, so extraction should pin this low (e.g. AI_REASONING_EFFORT=low).
+    # Reasoning effort: on endpoints that support it, reasoning tokens
+    # bill as output, so extraction should pin this low
+    # (e.g. AI_REASONING_EFFORT=low).
     _effort = _cfg("AI_REASONING_EFFORT").strip()
     if _effort:
         payload["reasoning_effort"] = _effort
